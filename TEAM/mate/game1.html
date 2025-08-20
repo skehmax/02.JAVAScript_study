@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>가위바위보</title>
+      <link rel="stylesheet" href="./game.css" />
+   </head>
+   <body>
+      <h1>컴퓨터랑 대결하는 가위✌️바위✊보✋</h1>
+      <div id="computerChoice"></div>
+
+      <div class="choices">
+         <button onclick="play('가위')">가위</button>
+         <button onclick="play('바위')">바위</button>
+         <button onclick="play('보')">보</button>
+      </div>
+
+      <div id="computerChoiceText">컴퓨터의 선택은? 5초 뒤에 공개 됩니다!</div>
+
+      <div id="result"></div>
+
+      <!-- -------------------------------------------------- -->
+      <script>
+         const choices = ['가위', '바위', '보']
+         let computerChoice = choices[Math.floor(Math.random() * 3 + 1 - 1)]
+         let countdown = 5
+
+         const countdownElement = document.getElementById('computerChoiceText')
+
+         const gameCount = setInterval(() => {
+            if (countdown > 0) {
+               countdownElement.textContent = `컴퓨터의 선택은? ${countdown}초 뒤에 공개됩니다!`
+               countdown--
+            } else {
+               clearInterval(gameCount)
+               countdownElement.textContent = `컴퓨터의 선택: ${computerChoice}`
+            }
+         }, 1000)
+
+         function play(userChoice) {
+            let result = ' '
+            if (userChoice === computerChoice) {
+               result = '비겼습니다!🙌'
+            } else if ((userChoice === '가위' && computerChoice === '보') || (userChoice === '바위' && computerChoice === '가위') || (userChoice === '보' && computerChoice === '바위')) {
+               result = ` ${userChoice}⁉️ 결과는~ 승리🥳`
+            } else {
+               result = ` ${userChoice}⁉️ 결과는~ 패배🙁`
+            }
+
+            document.getElementById('result').textContent = result
+         }
+      </script>
+   </body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+   <head>
+      <meta charset="UTF-8" />
+      <title>카드 뒤집기 게임</title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="stylesheet" href="flippingcards.css" />
+   </head>
+   <body>
+      <script>
+         const game = document.getElementById('game')
+         const scoreDisplay = document.getElementById('score')
+         const attemptsDisplay = document.getElementById('attempts')
+         const timerDisplay = document.getElementById('timer')
+         const messageDisplay = document.getElementById('message')
+         const rankingList = document.getElementById('rankingList')
+
+         const resetBtn = document.getElementById('resetBtn')
+         const difficultySelect = document.getElementById('difficulty')
+         const toggleTimer = document.getElementById('toggleTimer')
+
+         // 카드에 쓰는 이모지
+         const emojis = ['🍎', '🍌', '🍇', '🍓', '🍉', '🍍', '🥝', '🥥', '🍒', '🍑']
+         //난이도 설정하는 JavaScript 부분
+         const difficultySettings = {
+            easy: { pairs: 4, time: 60, bg: 'var(--bg-easy)' },
+            // 4쌍, 60초, 연두색
+            normal: { pairs: 6, time: 60, bg: 'var(--bg-normal)' },
+            // 6쌍, 60초, 파란색
+            hard: { pairs: 8, time: 45, bg: 'var(--bg-hard)' },
+            // 8쌍, 45초, 빨간색
+         }
+
+         let cardsArray = [] //카드 저장소(카드를 섞어서 저장)
+         let flippedCards = [] //뒤집힌 카드들(최대 2장까지만 저장)
+         let matched = 0 //맞춘 카드 개수
+         let attempts = 0 //시도 회수
+         let score = 0 //점수 부분 계산
+         let timeLeft = 60 //남은 시간
+         let timer = null //타이머 관리자
+         /*각각 함수 이름&계산하는 방법(헷갈리지 않도록 주석 처리)
+// 게임 시작 시
+cardsArray = ['🍎','🍎','🍌','🍌'];  // 카드 준비
+flippedCards = [];                   // 뒤집힌 카드 없음
+matched = 0;                         // 맞춘 카드 0개
+attempts = 0;                        // 시도 0번
+score = 0;                          // 점수 0점
+timeLeft = 60;                      // 60초 남음
+
+// 플레이어가 첫 번째 카드 클릭 (🍎)
+flippedCards = ['🍎'];              // 뒤집힌 카드 1개
+
+// 플레이어가 두 번째 카드 클릭 (🍌)
+flippedCards = ['🍎', '🍌'];        // 뒤집힌 카드 2개
+attempts = 1;                       // 시도 1번 증가
+// 다르니까 다시 뒤집고
+flippedCards = [];                  // 초기화
+score = 0;                          // 점수 -20 (하지만 0 아래로는 안 감)
+
+// 플레이어가 🍎 두 개를 맞춤
+matched = 2;                        // 맞춘 카드 2개
+score = 100;                        // 점수 +100
+attempts = 2;                       // 시도 2번째
+*/
+         function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5)
+         }
+
+         function updateScore() {
+            scoreDisplay.textContent = `점수: ${score}`
+         }
+
+         function updateAttempts() {
+            attemptsDisplay.textContent = `시도 횟수: ${attempts}`
+         }
+         //타이머 설정 JAVAscr
+         function startTimer() {
+            stopTimer()
+            timerDisplay.textContent = `남은 시간: ${timeLeft}초`
+            if (!toggleTimer.checked) return
+            timer = setInterval(() => {
+               timeLeft--
+               timerDisplay.textContent = `남은 시간: ${timeLeft}초`
+               if (timeLeft <= 0) {
+                  clearInterval(timer)
+                  sounds.lose.play()
+                  messageDisplay.textContent = '⏰ 시간 초과! 다시 시도하세요'
+               }
+            }, 1000)
+         }
+         //타이머를 설정하지 않는다는 버튼 누르면
+         function stopTimer() {
+            clearInterval(timer)
+         }
+         //저장된 랭크점수 가져오기 - 만약 저장된 랭크 점수가 없다면 빈 배열 가져오기([])
+         function getRankings() {
+            return JSON.parse(localStorage.getItem('rankings') || '[]')
+         }
+         //랭크 점수 저장하기 - 이름 남기고 나서 작동
+         function saveRanking(name, score) {
+            const rankings = getRankings() // 기존 랭킹 가져오기
+            rankings.push({ name, score }) // 새 점수 추가
+            rankings.sort((a, b) => b.score - a.score) // 점수 높은 순으로 정렬
+            localStorage.setItem('rankings', JSON.stringify(rankings.slice(0, 5))) // 상위 5개만 저장
+         }
+         //랭킹 화면에 보여주기(랭킹 화면 변경 원할 시 이쪽 참조)
+         function updateRankingUI() {
+            const rankings = getRankings()
+            rankingList.innerHTML = rankings.map((r) => `<li>${r.name}: ${r.score}점</li>`).join('')
+         }
+         //카드 설정
+         /*
+         function createCard(emoji) {
+            const div = document.createElement('div') // 새 카드 상자 만들기
+            div.className = 'card hidden' // 카드 모양과 숨김 상태 설정
+            div.textContent = emoji // 카드에 이모지 넣기
+            div.addEventListener('click', () => handleCardClick(div)) // 클릭 이벤트 연결
+            return div // 완성된 카드 반환
+            
+         }*/
+         function createCard(emoji) {
+            const card = document.createElement('div')
+            card.className = 'card hidden'
+
+            const inner = document.createElement('div')
+            inner.className = 'inner'
+
+            const front = document.createElement('div')
+            front.className = 'front'
+            front.textContent = emoji
+
+            const back = document.createElement('div')
+            back.className = 'back'
+            back.textContent = '❓' // 카드 뒷면에 물음표 또는 다른 아이콘
+
+            inner.appendChild(front)
+            inner.appendChild(back)
+            card.appendChild(inner)
+
+            card.addEventListener('click', () => handleCardClick(card))
+            return card
+         }
+
+         function handleCardClick(card) {
+            // 1. 클릭할 수 있는 카드인지 확인
+            if (!card.classList.contains('hidden') || flippedCards.length >= 2) return
+            // 2. 카드 뒤집기
+            card.classList.remove('hidden')
+            flippedCards.push(card)
+            // 3. 두 장이 뒤집혔을 때 비교하기
+            if (flippedCards.length === 2) {
+               attempts++
+               updateAttempts()
+
+               const [c1, c2] = flippedCards
+               const e1 = c1.textContent
+               const e2 = c2.textContent
+               // 4. 같은 카드인지 확인
+               if (e1 === e2) {
+                  //같을 때(맞췄을 때 실행)
+                  sounds.match.play()
+                  matched += 2
+                  score += 100
+                  updateScore()
+                  flippedCards = []
+
+                  if (matched === cardsArray.length) {
+                     // 게임 클리어 확인이 되었을 때
+                     stopTimer()
+                     sounds.win.play()
+                     messageDisplay.textContent = '🎉 모두 맞췄습니다! 축하합니다!'
+                     // 랭킹 등록 로직 Start
+                     setTimeout(() => {
+                        const name = prompt('닉네임을 입력하세요:')
+                        if (name) {
+                           saveRanking(name, score)
+                           updateRankingUI()
+                        }
+                     }, 300)
+                  }
+               } else {
+                  // 틀렸을 때
+                  sounds.mismatch.play()
+                  score = Math.max(0, score - 20)
+                  updateScore()
+                  setTimeout(() => {
+                     c1.classList.add('hidden')
+                     c2.classList.add('hidden')
+                     flippedCards = []
+                  }, 700)
+               }
+            }
+         }
+         //게임 상태 리셋
+         function resetGame() {
+            //1. 난이도 설정
+            const difficulty = difficultySelect.value
+            // "easy", "normal", "hard" 중 하나
+            const settings = difficultySettings[difficulty]
+            // 해당 난이도 설정 가져오기
+            document.body.style.backgroundColor = settings.bg
+            // 배경색 변경
+            //2. 카드 준비
+            const selectedEmojis = shuffle([...emojis].slice(0, settings.pairs))
+            // 쉬움이면 4쌍 선택
+            cardsArray = shuffle(selectedEmojis.flatMap((e) => [e, e]))
+            // 4쌍을 섞기(각 이모지 2개씩 만들기)
+            //3. 보드 게임 리셋
+            game.innerHTML = ''
+            //기존 카드 모두 제거
+            cardsArray.forEach((emoji) => game.appendChild(createCard(emoji)))
+            //새로운 카드 화면에 배치
+            //4. 게임 상태 초기화
+            flippedCards = [] //뒤집힌 카드 없도록
+            matched = 0 //맞춘 카드 0개로
+            attempts = 0 //시도 횟수 0번
+            score = 0 //점수 0점
+            timeLeft = settings.time //시간 리셋(난이도별로 다르게)
+            //5.화면 업데이트
+            updateScore() //점수 화면에 표시
+            updateAttempts() //시도 횟수 화면에 표시
+            messageDisplay.textContent = '' //메세지 지우기
+            startTimer() //타이머 시작
+            updateRankingUI() //랭킹 표시
+         }
+         //restGame호출 조건
+         resetBtn.addEventListener('click', resetGame)
+         //리셋 버튼 클릭
+         difficultySelect.addEventListener('change', resetGame)
+         //난이도 바꿀 때
+         resetGame()
+         //페이지를 처음 열 때
+         //  JAVAscript 끝------------------------------------------------
+      </script>
+
+      <!-- --------------------------------HTML Start------------------------------------ -->
+      <header><h1>🃏 카드 뒤집기 게임</h1></header>
+
+      <div class="controls">
+         <label for="difficulty">난이도:</label>
+         <select id="difficulty">
+            <option value="easy">쉬움</option>
+            <option value="normal" selected>보통</option>
+            <option value="hard">어려움</option>
+         </select>
+         <button id="resetBtn">다시 시작</button>
+         <label><input type="checkbox" id="toggleTimer" checked /> 제한 시간 사용</label>
+         <div id="timer">남은 시간: 60초</div>
+         <div id="score">점수: 0</div>
+         <div id="attempts">시도 횟수: 0</div>
+      </div>
+
+      <div id="game"></div>
+
+      <div id="message"></div>
+
+      <h2>🏆 랭킹</h2>
+      <ol id="rankingList"></ol>
+
+      <footer>
+         <p>&copy; 2025-05-23 카드 게임</p>
+      </footer>
+   </body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>카드 뒤집기 게임</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: #f0f0f0;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    #controls {
+      margin-bottom: 10px;
+    }
+
+    #attempts, #timer, #message {
+      font-size: 18px;
+      margin: 5px 0;
+    }
+
+    .game {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 12px;
+      max-width: 500px;
+      margin: 10px auto;
+    }
+
+    .card {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      perspective: 1000px;
+      cursor: pointer;
+    }
+
+    .inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+
+    .card.flipped .inner {
+      transform: rotateY(180deg);
+    }
+
+    .front, .back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      backface-visibility: hidden;
+    }
+
+    .front {
+      background: #ffffff;
+      border: 2px solid #ccc;
+      transform: rotateY(180deg);
+    }
+
+    .back {
+      background: #444;
+      color: #fff;
+    }
+
+    button, label {
+      margin: 5px;
+    }
+
+    #message {
+      color: green;
+      min-height: 24px;
+    }
+
+    #timer {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <h1>🃏 카드 뒤집기 게임</h1>
+  <div id="controls">
+    <label>
+      <input type="checkbox" id="useTimer" />
+      제한 시간 사용 (60초)
+    </label>
+    <button id="reset">다시 시작</button>
+  </div>
+  <div id="timer"></div>
+  <div id="attempts">시도 횟수: 0</div>
+  <div class="game" id="game"></div>
+  <div id="message"></div>
+
+  <script>
+    const emojis = ['🍎', '🍌', '🍇', '🍓', '🍍', '🥝'];
+    const cardsArray = [...emojis, ...emojis]; // 12장
+
+    const game = document.getElementById('game');
+    const attemptsDisplay = document.getElementById('attempts');
+    const messageDisplay = document.getElementById('message');
+    const resetBtn = document.getElementById('reset');
+    const timerDisplay = document.getElementById('timer');
+    const useTimerCheckbox = document.getElementById('useTimer');
+
+    let firstCard = null;
+    let lock = false;
+    let attempts = 0;
+    let matched = 0;
+    let timer = null;
+    let timeLeft = 60;
+
+    function shuffle(arr) {
+      return arr.sort(() => 0.5 - Math.random());
+    }
+
+    function updateTimerDisplay() {
+      timerDisplay.textContent = `⏱ 남은 시간: ${timeLeft}초`;
+    }
+
+    function startTimer() {
+      clearInterval(timer);
+      timeLeft = 60;
+      updateTimerDisplay();
+      timer = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          lock = true;
+          messageDisplay.textContent = '⛔ 시간 종료! 게임 오버.';
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timer);
+      timerDisplay.textContent = '';
+    }
+
+    function createBoard() {
+      game.innerHTML = '';
+      const shuffled = shuffle([...cardsArray]);
+      shuffled.forEach((emoji) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="inner">
+            <div class="front">${emoji}</div>
+            <div class="back">❓</div>
+          </div>
+        `;
+        game.appendChild(card);
+
+        card.addEventListener('click', () => {
+          if (lock || card.classList.contains('flipped')) return;
+
+          card.classList.add('flipped');
+
+          if (!firstCard) {
+            firstCard = card;
+          } else {
+            const secondCard = card;
+            const firstEmoji = firstCard.querySelector('.front').textContent;
+            const secondEmoji = secondCard.querySelector('.front').textContent;
+
+            attempts++;
+            attemptsDisplay.textContent = `시도 횟수: ${attempts}`;
+
+            if (firstEmoji === secondEmoji) {
+              matched += 2;
+              firstCard = null;
+
+              if (matched === cardsArray.length) {
+                messageDisplay.textContent = '🎉 모두 맞췄습니다! 축하합니다!';
+                stopTimer();
+              }
+            } else {
+              lock = true;
+              setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                firstCard = null;
+                lock = false;
+              }, 800);
+            }
+          }
+        });
+      });
+    }
+
+    resetBtn.addEventListener('click', () => {
+      attempts = 0;
+      matched = 0;
+      firstCard = null;
+      lock = false;
+      messageDisplay.textContent = '';
+      attemptsDisplay.textContent = '시도 횟수: 0';
+
+      if (useTimerCheckbox.checked) {
+        startTimer();
+      } else {
+        stopTimer();
+      }
+
+      createBoard();
+    });
+
+    // 초기 시작
+    resetBtn.click();
+  </script>
+</body>
+</html>

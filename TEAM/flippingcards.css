@@ -1,0 +1,104 @@
+@charset "utf-8";
+
+/* 난이도별 색깔 바꾸기 :  */
+/* HTML의 최상위 뿌리(html태그와 비슷) */
+/* 웹페이지 전체에 설정 */
+:root {
+   --bg-easy: #f0fdf4;
+   /* 초록 */
+   --bg-normal: #f0f4ff;
+   /* 파랑 */
+   --bg-hard: #fff5f5;
+   /* 빨강 */
+   --card-size: 80px;
+   /* 카드의 크기 설정 */
+}
+
+body {
+   font-family: 'Arial', sans-serif;
+   text-align: center;
+   background-color: var(--bg-normal);
+   margin: 0;
+   padding: 0;
+   transition: background-color 0.3s ease;
+}
+/* 나중에 홈 레이아웃 통일 */
+header,
+footer {
+   padding: 1em;
+   background-color: #333;
+   color: white;
+}
+
+.controls {
+   margin: 1em 0;
+}
+/* ID선택자로 우선순위 높임 */
+#game {
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+   gap: 12px;
+   justify-items: center;
+   max-width: 500px;
+   margin: 10px auto;
+}
+
+.card {
+   width: 100%;
+   aspect-ratio: 3 / 4;
+   perspective: 1000px;
+   /* 3D 시점 효과(카드 뒤집기 애니메이션) */
+   cursor: pointer;
+}
+
+.front,
+.back {
+   position: absolute;
+   width: 100%;
+   height: 100%;
+   border-radius: 10px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   font-size: 2rem;
+   backface-visibility: hidden;
+}
+
+.front {
+   background: #fff;
+   border: 2px solid #ccc;
+   transform: rotateY(180deg);
+}
+
+.back {
+   background: #666;
+   color: white;
+}
+
+.inner {
+   position: relative;
+   width: 100%;
+   height: 100%;
+   transition: transform 0.6s;
+   transform-style: preserve-3d;
+}
+
+.card.flipped .inner {
+   transform: rotateY(180deg);
+}
+
+/* PC (해상도 1024px~)
+@media all and (min-width: 1024px) {
+}
+
+// 테블릿 가로, 테블릿 세로 (해상도 768px ~ 1023px)
+@media all and (min-width: 768px) and (max-width: 1023px) {
+}
+*/
+/* 모바일 가로, 모바일 세로 (해상도 0px ~ 767px)*/
+@media all and (max-width: 767px) {
+   /*스타일입력*/
+   :root {
+      --card-size: 60px;
+   }
+}
